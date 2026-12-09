@@ -7,12 +7,10 @@
 
 ## 발표 자료와 주행 영상
 
-| 자료 | 내용 |
-|---|---|
-| [발표 자료 (PDF)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pdf) | 브라우저에서 바로 볼 수 있다 (21쪽) |
-| [발표 자료 (PowerPoint)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pptx) | 원본. 주행 영상이 들어 있다 (16 MB) |
-| [실제 주행 영상](videos/real_drive.mp4) | 실차 주행 (8초) |
-| [시뮬레이션 주행 영상](videos/sim_drive.mp4) | Unity 시뮬레이터 주행 (19초) |
+- [발표 자료 (PDF)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pdf)
+- [발표 자료 (PowerPoint)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pptx)
+- [실제 주행 영상](videos/real_drive.mp4): 실차 주행 (8초)
+- [시뮬레이션 주행 영상](videos/sim_drive.mp4): Unity 시뮬레이터 주행 (19초)
 
 | 실제 주행 | 시뮬레이션 주행 |
 |---|---|
@@ -48,9 +46,21 @@ steer_rad, speed_mps = actor.action_scale.physical(action[0].cpu().numpy())
 
 ## 모델 구조
 
+### 학습 및 추론 구조
+
+BC only
+
+![학습 및 추론 구조: BC only](docs/structure_bc_only.png)
+
+BC + RLPD
+
+![학습 및 추론 구조: BC + RLPD](docs/structure_bc_rlpd.png)
+
+### RLPD의 Actor와 Critic
+
 Actor의 입력은 다섯 가지다: 전방 카메라 영상(320×180), LiDAR 360칸, 계측 속도(m/s), 각속도(rad/s, 좌회전 양수), 직전 명령(조향·속도, [-1, 1]).
 
-- **Actor**: `[영상 256, LiDAR 128, Proprio 32]` = 416 → GRU 256 → 정책 head(tanh 가우시안). 영상 인코더는 ConvNeXt-Atto, LiDAR 인코더는 1D CNN이다. Actor 손실은 센서 인코더를 갱신하지 않는다(임베딩을 detach).
+- **Actor**: `[영상 256, LiDAR 128, Proprio 32]` = 416 → GRU 256 → 정책 head(tanh 가우시안). 영상 인코더는 ConvNeXt-Atto, LiDAR 인코더는 1D CNN이다. Actor 손실은 센서 인코더를 갱신하지 않는다.
 - **Critic**: `[영상 256, LiDAR 128, Proprio 32, BEV 128]` = 544 → GRU 256 → Q 5개 앙상블. 위에서 본 BEV 영상의 임베딩은 Critic만 본다(비대칭 Actor-Critic). Target은 EMA(τ 0.005) 사본이다.
 - **Proprio 인코더**: 속도·각속도·직전 명령 4차원 → `Linear(4, 32) → LayerNorm → SiLU`. Actor와 Critic이 따로 가진다.
 - 판단 주기는 10 Hz다. GRU 한 스텝이 0.1초다.
@@ -101,7 +111,7 @@ reward = progress × v_progress − lateral × d_lat² − heading × |heading_e
 | `scripts/stage2_transition.py`, `zone_speed_transition.py`, `zone_rules_transition.py` | 보상 단계를 바꿀 때 두 버퍼의 보상 열을 다시 계산 |
 | `scripts/fit_map_expert_bc.py`, `prepare_expert_phase_b.py` | 전문가 시범으로 LiDAR 인코더와 Actor를 지도학습, 그 가중치로 온라인 실행 준비 |
 | `unity/RlpdBridge.cs` | Unity 쪽 브리지 (시뮬레이터 프로젝트의 `Assets/Scripts`에 넣는다) |
-| `docs/` | 발표 자료 (PowerPoint, PDF) |
+| `docs/` | 발표 자료 (PowerPoint, PDF), 학습 및 추론 구조 그림 |
 | `videos/` | 실제 주행과 시뮬레이션 주행 영상 (mp4, 미리보기 gif) |
 
 ## 준비물
