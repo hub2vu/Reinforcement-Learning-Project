@@ -25,12 +25,8 @@
 | `clean_ws/src/` | 패키지: `clean_drive` (학습한 모델로 주행), `clean_drivers` (VESC 브리지, 비상정지, 카메라), `clean_sim` (시뮬레이션 전용: Unity 차 연결, 정답 정보, 교사 주행자), `clean_bringup` (launch와 설정), `clean_msgs`, `third_party` |
 | `clean_ws/tools/` | 학습데이터 만들기(`teach`), 모델 변환(`model_export`), 시뮬·실차 보정(`sim_calib`), 진단·측정·주행 감시 도구 |
 | `clean_ws/docs/` | 구조, Jetson 이식, 시뮬·실차 보정 문서 |
-| `clean_ws/models/` | 모델마다 `spec.yaml`. 가중치는 아래 압축 파일에 있다 |
+| `clean_ws/models/` | 모델마다 `spec.yaml`. 가중치: [clean_ws_models.zip](https://github.com/hub2vu/Reinforcement-Learning-Project/releases/download/clean_ws-models/clean_ws_models.zip) |
 | `clean_ws/wheels/` | Jetson용 wheel 2개 (onnxruntime, depthai) |
-
-모델 가중치: [clean_ws_models.zip](https://github.com/hub2vu/Reinforcement-Learning-Project/releases/download/clean_ws-models/clean_ws_models.zip) (758 MB, 모델 18개의 `policy.onnx`, `guard.onnx`, `check.npz`, `spec.yaml`). `clean_ws` 폴더 안에 풀면 `clean_ws/models/<모델 이름>/`이 된다.
-
-`build/`, `install/`, `log/`, `pydeps/`는 기계마다 다시 만드는 폴더라 넣지 않았다.
 
 ## 학습된 모델
 
