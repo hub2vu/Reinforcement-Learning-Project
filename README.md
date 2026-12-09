@@ -56,6 +56,17 @@ steer_rad, speed_mps = actor.action_scale.physical(action[0].cpu().numpy())
 
 `action`은 [-1, 1]로 정규화한 (조향, 목표 속도)다. 조향은 ±25°(±0.436 rad), 속도는 0~1.1 m/s로 풀린다.
 
+## 사전학습 모델
+
+영상 인코더의 백본은 timm의 ImageNet 사전학습 가중치에서 시작한다. `timm.create_model(이름, pretrained=True)`가 아래에서 받아 온다 (timm 1.0.22).
+
+| 백본 | timm 이름 | 사전학습 데이터 | 쓰는 곳 | 링크 |
+|---|---|---|---|---|
+| ConvNeXt-Atto | `convnext_atto` (`d2_in1k`) | ImageNet-1k | RLPD (이 저장소의 학습 코드) | https://huggingface.co/timm/convnext_atto.d2_in1k |
+| ResNet18 | `resnet18.a1_in1k` | ImageNet-1k | BC | https://huggingface.co/timm/resnet18.a1_in1k |
+| RegNetY-016 | `regnety_016` (`tv2_in1k`) | ImageNet-1k | BC | https://huggingface.co/timm/regnety_016.tv2_in1k |
+| ConvNeXt-Nano | `convnext_nano` (`in12k_ft_in1k`) | ImageNet-12k 후 1k 미세조정 | BC | https://huggingface.co/timm/convnext_nano.in12k_ft_in1k |
+
 ## 모델 구조
 
 ### 학습 및 추론 구조
