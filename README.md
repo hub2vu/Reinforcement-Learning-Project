@@ -3,7 +3,20 @@
 1/10 크기 RC카(F1TENTH)가 카메라와 LiDAR만 보고 트랙을 한 바퀴 도는 주행 정책을 강화학습으로 학습하는 코드다.
 알고리즘은 RLPD(Reinforcement Learning with Prior Data)다. 미리 모아 둔 시범 주행 기록(오프라인)과 Unity 시뮬레이터에서 정책이 직접 달려 모은 경험(온라인)을 배치마다 절반씩 섞어 recurrent SAC를 학습한다.
 
-이 저장소에는 모델 학습 코드만 있다.
+이 저장소에는 모델 학습 코드와 발표 자료, 주행 영상이 있다.
+
+## 발표 자료와 주행 영상
+
+| 자료 | 내용 |
+|---|---|
+| [발표 자료 (PDF)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pdf) | 브라우저에서 바로 볼 수 있다 (21쪽) |
+| [발표 자료 (PowerPoint)](docs/%EB%AF%BC%EA%B2%BD%ED%98%B8_%EA%B0%95%ED%99%94%ED%95%99%EC%8A%B5_%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8.pptx) | 원본. 주행 영상이 들어 있다 (16 MB) |
+| [실제 주행 영상](videos/real_drive.mp4) | 실차 주행 (8초) |
+| [시뮬레이션 주행 영상](videos/sim_drive.mp4) | Unity 시뮬레이터 주행 (19초) |
+
+| 실제 주행 | 시뮬레이션 주행 |
+|---|---|
+| ![실제 주행](videos/real_drive.gif) | ![시뮬레이션 주행](videos/sim_drive.gif) |
 
 ## 학습된 모델
 
@@ -88,6 +101,8 @@ reward = progress × v_progress − lateral × d_lat² − heading × |heading_e
 | `scripts/stage2_transition.py`, `zone_speed_transition.py`, `zone_rules_transition.py` | 보상 단계를 바꿀 때 두 버퍼의 보상 열을 다시 계산 |
 | `scripts/fit_map_expert_bc.py`, `prepare_expert_phase_b.py` | 전문가 시범으로 LiDAR 인코더와 Actor를 지도학습, 그 가중치로 온라인 실행 준비 |
 | `unity/RlpdBridge.cs` | Unity 쪽 브리지 (시뮬레이터 프로젝트의 `Assets/Scripts`에 넣는다) |
+| `docs/` | 발표 자료 (PowerPoint, PDF) |
+| `videos/` | 실제 주행과 시뮬레이션 주행 영상 (mp4, 미리보기 gif) |
 
 ## 준비물
 
