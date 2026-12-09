@@ -1,0 +1,105 @@
+# clean_ws profile "car": Jetson + OAK-D Lite + SLLIDAR T1 (UDP) + VESC.
+# Values marked (1112) are the team calibration, copied from
+#   hybrid_drive_confirmed_20261112/variants/confirmed40/confirmed.yaml
+#   (sha256 599225d9ab27723649d7184d5ce4305e98cddce1f516334f010a35c61e173609).
+# Launch arguments override: arm:=true, max_speed_mps:=0.5 (see drivers.launch.py).
+
+vesc_bridge:
+  ros__parameters:
+    arm: false                     # false: no /commands/* publishers at all
+    rate_hz: 50.0
+    state_rate_hz: 10.0
+    cmd_topic: /ackermann_cmd
+    cmd_timeout_sec: 0.2
+    joy_topic: /joy
+    joy_timeout_sec: 0.25          # joy_node autorepeat 50 Hz; recorded gaps up to 0.1 s
+    require_deadman: true
+    deadman_buttons: [8, 9]        # (1112) auto_button_1 / auto_button_2
+    estop_button: -1               # -1 = off. Set after checking `ros2 topic echo /joy` on the car
+    estop_release_button: -1
+    estop_topic: /estop
+    feedback_topic: /sensors/core
+    feedback_timeout_sec: 0.3
+    max_speed_mps: 1.1             # = the fastest speed in the training data (lane 0.9 / 1.0 / 1.1 m/s, 2026-11-28); duty_limit 0.09 gives about 1.11.
+                                   # first runs on the ground: max_speed_mps:=0.5
+    # speed -> duty (1112 speed loop)
+    speed_to_erpm_gain: 4614.0     # (1112)
+    ff_speed_mps: 0.08             # (1112) feedforward_speed_mps
+    ff_duty: 0.05                  # (1112) feedforward_duty
+    ff_slope: 0.025                # (1112) feedforward_slope
+    kp: 0.03                       # (1112) speed_kp
+    kp_overspeed: 0.24             # (1112) speed_overspeed_kp
+    ki: 0.024                      # (1112) speed_ki
+    integral_limit: 0.02           # (1112)
+    duty_rise_per_sec: 0.2         # (1112)
+    duty_fall_per_sec: 0.2         # (1112)
+    duty_limit: 0.09               # = car_vesc_driver.yaml duty_cycle_max ((1112) max_manual_duty)
+    breakaway_duty: 0.06           # (1112)
+    breakaway_max_sec: 0.55        # (1112)
+    breakaway_release_mps: 0.08    # (1112) breakaway_release_speed_mps
+    breakaway_min_target_mps: 0.1  # (1112)
+    overspeed_coast_enable: true   # (1112)
+    overspeed_coast_error_mps: 0.12  # (1112)
+    # steering -> servo ((1112) V14.7, + = left)
+    max_steer_deg: 28.615          # (1112) max_wheel_angle_deg
+    servo_center: 0.455            # (1112)
+    servo_full_left: 0.0
+    servo_full_right: 0.94
+
+joy_node:
+  ros__parameters:
+    device_id: 0
+    autorepeat_rate: 50.0          # (1112) profile.launch.py
+    deadzone: 0.05
+
+camera_node:
+  ros__parameters:
+    source: depthai                # OAK in this process (stage 3 camera test only)
+    width: 640
+    height: 360
+    fps: 30.0
+    isp_num: 1                     # 1920x1080 * 1/3 = 640x360 on the device (full field of view)
+    isp_den: 3
+    orientation: ROTATE_180_DEG    # the camera is mounted upside down on the car (legacy lane_map.yaml: rotate_180 true).
+                                   # Checked on the car 2026-11-30: with AUTO the snapshot had the floor at the top
+    device_id: ''
+    mjpeg_quality: 80
+    debug_topic: /clean/debug/camera/compressed
+    process_rate_hz: 20.0
+    report_period_sec: 5.0
+
+# Stage 4: a trained model drives (src/clean_drive/clean_drive/drive_core/README.md).
+drive_core:
+  ros__parameters:
+    model: p_core_no_distill       # folder under models/ (launch argument model:=<name> overrides)
+    providers: [CPUExecutionProvider]   # ONNX Runtime, tried in this order. NVIDIA's Jetson build also has
+                                   # TensorrtExecutionProvider and CUDAExecutionProvider (tools/install_pydeps.sh --check)
+    threads: 1                     # CPU threads for the model; the small (legacy) models need one
+    tensorrt_fp16: true            # only with TensorrtExecutionProvider
+    jpeg_as_trained: true          # camera frame -> JPEG quality 90 -> model, as every training picture (0.5 ms on the PC)
+    rate_hz: 10.0                  # the models were trained on 10 decisions per second
+    state_rate_hz: 2.0             # /clean/drive/state (0 = off)
+    report_period_sec: 10.0        # one log line (0 = off)
+    stale_sec: 0.5                 # picture, scan or speed older than this: speed 0
+    follow_bridge_state: true      # DEADMAN / ESTOP of vesc_bridge: stand, and start the model's memory empty
+    camera_source: depthai         # the OAK in this process: camera_node must not run at the same time
+    camera_width: 640              # as camera_node: 1920x1080 * 1/3 on the device; the model's 320x180 is made from it
+    camera_height: 360
+    camera_fps: 30.0
+    isp_num: 1
+    isp_den: 3
+    orientation: ROTATE_180_DEG    # = camera_node above: change both together
+    device_id: ''
+    scan_topic: /scan
+    scan_ignore_deg: [-61.0, -46.0, 45.0, 59.0]   # raw scan angles (0 = rear) where the LiDAR sees the car itself: counted as no return,
+                                   # as in the simulated training scans. From the 2026-11-25 recordings; check on the car: tools/scan_body_check.py
+    speed_topic: /sensors/core
+    speed_to_erpm_gain: 4614.0     # = vesc_bridge
+    # The yaw rate, read only for a model that takes it (spec.yaml interface: action = the RLPD actor).
+    yaw_rate_source: oak           # the gyro of the OAK's own IMU, from the same device as the camera
+    gyro_hz: 100.0                 # the IMU measures at this rate; the model gets the mean of the newest 5 samples
+    gyro_yaw_axis: 'y'             # (in quotes: a bare y is read as true) on this car the IMU's y points down (recordings of /oak/imu/data, sim_oak/oak_format.py):
+    gyro_yaw_sign: -1.0            #   yaw rate, left turn positive = -(gyro y - bias). Check on the car: tools/gyro_check.py
+    gyro_bias_radps: 0.0           # at rest the recordings read -0.012 .. +0.010 rad/s: left at 0
+    bridge_state_topic: /clean/vesc/state
+    cmd_topic: /ackermann_cmd

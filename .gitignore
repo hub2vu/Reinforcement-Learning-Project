@@ -7,3 +7,15 @@ __pycache__/
 *.pth
 *.onnx
 .pytest_cache/
+
+# clean_ws: made again on every machine (build_clean.sh, tools/install_pydeps.sh)
+/clean_ws/build/
+/clean_ws/install/
+/clean_ws/log/
+/clean_ws/pydeps/
+/clean_ws/pydeps_receiver/
+/clean_ws/tools/model_export/pydeps/
+# clean_ws/models: only spec.yaml is kept here, the weights are in the release
+/clean_ws/models/**/*.npz
+# a small network that is part of the simulation package's source
+!/clean_ws/src/clean_sim/clean_sim/lane_unet/lane_unet.onnx

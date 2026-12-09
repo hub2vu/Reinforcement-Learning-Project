@@ -1,0 +1,124 @@
+# clean_ws profile "sim": existing sim nodes (sim_joystick / sim_lidar / sim_oak / sim_vesc, started by
+# tools/sim_up.sh on the same DDS settings) + Unity AutoDRIVE. Same nodes and topics as the car;
+# only the values that differ from car.yaml are commented.
+
+vesc_bridge:
+  ros__parameters:
+    arm: false
+    rate_hz: 50.0
+    state_rate_hz: 10.0
+    cmd_topic: /ackermann_cmd
+    cmd_timeout_sec: 0.2
+    joy_topic: /joy
+    joy_timeout_sec: 0.25
+    require_deadman: true          # Unity Game view: hold Q + E (= buttons 8 + 9)
+    deadman_buttons: [8, 9]
+    estop_button: -1               # the sim keyboard has no spare button: use ./run_clean.sh sim estop
+    estop_release_button: -1
+    estop_topic: /estop
+    feedback_topic: /sensors/core
+    feedback_timeout_sec: 0.3
+    max_speed_mps: 1.1             # as car.yaml: the fastest speed in the training data
+    speed_to_erpm_gain: 4614.0     # sim_vesc uses the same gain
+    ff_speed_mps: 0.08
+    ff_duty: 0.05
+    ff_slope: 0.025
+    kp: 0.03
+    kp_overspeed: 0.24
+    ki: 0.024
+    integral_limit: 0.02
+    duty_rise_per_sec: 0.2
+    duty_fall_per_sec: 0.2
+    duty_limit: 0.09               # sim_vesc duty_cycle_max
+    breakaway_duty: 0.06
+    breakaway_max_sec: 0.55
+    breakaway_release_mps: 0.08
+    breakaway_min_target_mps: 0.1
+    overspeed_coast_enable: true
+    overspeed_coast_error_mps: 0.12
+    max_steer_deg: 26.2            # = Unity Steering Limit. Measured 2026-11-25: left 26.5, right 25.9 deg
+    servo_center: 0.455
+    servo_full_left: 0.0
+    servo_full_right: 0.94
+
+# Stands in for vesc_driver_node when the Unity car uses its "Real car model" (drivers unity_car_model:=true).
+# It only passes duty/servo through; the response to a duty is modelled inside Unity.
+unity_vesc:
+  ros__parameters:
+    socket_path: ~/.cache/f1tenth-sim/vesc.sock   # receiver.py connects here (same socket as the legacy sim_vesc)
+    vehicle_id: 1
+    state_rate_hz: 50.0            # /sensors/core, measured on the car 2026-11-25: 50.0 Hz
+    duty_limit: 0.09               # = Unity RealDutyLimit = vesc_driver duty_cycle_max
+    servo_min: 0.0
+    servo_max: 0.95
+    servo_center: 0.455
+    servo_full_left: 0.0
+    servo_full_right: 0.94
+    command_timeout_sec: 1.0       # VESC firmware timeout: older duty counts as 0
+    speed_to_erpm_gain: 4614.0
+    battery_voltage: 11.4          # measured 11.3-11.5 V
+
+# Simulation only: the simulator's ground truth as /sim/truth (for the teacher and for checking drives).
+sim_truth:
+  ros__parameters:
+    port: 4568                     # = truth_port in Unity's StreamingAssets/real_car.json
+
+# Simulation only: the simulator's view from above as /sim/bev/compressed (ground truth, recorded with teaching drives).
+sim_bev:
+  ros__parameters:
+    port: 4569                     # = bev_port in Unity's StreamingAssets/real_car.json
+
+# Simulation only: drives the Unity car around the course with ground truth, to make training data.
+teacher:
+  ros__parameters:
+    map_file: /sim/AutoDRIVE/Logs/sim_map.json   # Unity writes it 3 s after Play (/sim = the SSD's SIMULATION folder)
+    decision_rate_hz: 10.0         # the model that learns from it is to decide 10-13 times per second
+    cruise: 0.8                    # [m/s] plain lane
+    turn_speed: 0.5                # [m/s] 90-degree corners
+    cone_speed: 0.45               # [m/s] between cones
+    tunnel_speed: 0.6
+    turn_radius: 0.8               # [m] corner arcs of the line it follows (the car's tightest circle: 0.65)
+    stop_gap: 0.10                 # [m] front bumper to the stop line when waiting at red
+
+camera_node:
+  ros__parameters:
+    source: ros_compressed         # sim_oak 1280x720 JPEG
+    input_topic: /oak/rgb/image_raw/compressed
+    decode_reduction: 2            # IMREAD_REDUCED_COLOR_2 -> 640x360 (= OAK ISP 1/3 pixel frame)
+    width: 640
+    height: 360
+    mjpeg_quality: 80
+    debug_topic: /clean/debug/camera/compressed
+    debug_rate_hz: 5.0
+    process_rate_hz: 20.0
+    report_period_sec: 5.0
+
+# Stage 4: a trained model drives (src/clean_drive/clean_drive/drive_core/README.md). As car.yaml except the camera.
+drive_core:
+  ros__parameters:
+    model: p_core_no_distill
+    providers: [CPUExecutionProvider]
+    threads: 1
+    tensorrt_fp16: true
+    jpeg_as_trained: true          # camera frame -> JPEG quality 90 -> model, as every training picture (0.5 ms on the PC)
+    rate_hz: 10.0
+    state_rate_hz: 2.0
+    report_period_sec: 10.0
+    stale_sec: 0.5
+    follow_bridge_state: true
+    camera_source: ros_compressed  # sim_oak 1280x720 JPEG
+    camera_topic: /oak/rgb/image_raw/compressed
+    decode_reduction: 2            # -> 640x360, the size the car's camera gives
+    camera_width: 640
+    camera_height: 360
+    scan_topic: /scan
+    speed_topic: /sensors/core
+    speed_to_erpm_gain: 4614.0
+    # The yaw rate, read only for a model that takes it: sim_oak's IMU topic (sim_sensors.yaml publish_imu: true), axes as on the car.
+    yaw_rate_source: topic
+    imu_topic: /oak/imu/data
+    gyro_yaw_axis: 'y'             # in quotes: a bare y is read as true
+    gyro_yaw_sign: -1.0
+    gyro_bias_radps: 0.0
+    bridge_state_topic: /clean/vesc/state
+    cmd_topic: /ackermann_cmd

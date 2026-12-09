@@ -3,7 +3,7 @@
 1/10 크기 RC카(F1TENTH)가 카메라와 LiDAR만 보고 트랙을 한 바퀴 도는 주행 정책을 강화학습으로 학습하는 코드다.
 알고리즘은 RLPD(Reinforcement Learning with Prior Data)다. 미리 모아 둔 시범 주행 기록(오프라인)과 Unity 시뮬레이터에서 정책이 직접 달려 모은 경험(온라인)을 배치마다 절반씩 섞어 recurrent SAC를 학습한다.
 
-이 저장소에는 모델 학습 코드와 발표 자료, 주행 영상이 있다.
+이 저장소에는 모델 학습 코드, 실차와 시뮬레이션에서 모델을 돌리는 ROS 2 주행 스택(`clean_ws`), 발표 자료, 주행 영상이 있다.
 
 ## 발표 자료와 주행 영상
 
@@ -15,6 +15,22 @@
 | 실제 주행 | 시뮬레이션 주행 |
 |---|---|
 | ![실제 주행](videos/real_drive.gif) | ![시뮬레이션 주행](videos/sim_drive.gif) |
+
+## 주행 스택 (clean_ws)
+
+[clean_ws](clean_ws)는 학습한 모델을 차와 시뮬레이터에서 돌리는 ROS 2 Humble 워크스페이스다. Jetson 실차와 WSL + Unity 시뮬레이션이 같은 노드와 토픽을 쓴다. 설치와 실행 방법은 [clean_ws/README.md](clean_ws/README.md)에 있다.
+
+| 경로 | 내용 |
+|---|---|
+| `clean_ws/src/` | 패키지: `clean_drive` (학습한 모델로 주행), `clean_drivers` (VESC 브리지, 비상정지, 카메라), `clean_sim` (시뮬레이션 전용: Unity 차 연결, 정답 정보, 교사 주행자), `clean_bringup` (launch와 설정), `clean_msgs`, `third_party` |
+| `clean_ws/tools/` | 학습데이터 만들기(`teach`), 모델 변환(`model_export`), 시뮬·실차 보정(`sim_calib`), 진단·측정·주행 감시 도구 |
+| `clean_ws/docs/` | 구조, Jetson 이식, 시뮬·실차 보정 문서 |
+| `clean_ws/models/` | 모델마다 `spec.yaml`. 가중치는 아래 압축 파일에 있다 |
+| `clean_ws/wheels/` | Jetson용 wheel 2개 (onnxruntime, depthai) |
+
+모델 가중치: [clean_ws_models.zip](https://github.com/hub2vu/Reinforcement-Learning-Project/releases/download/clean_ws-models/clean_ws_models.zip) (758 MB, 모델 18개의 `policy.onnx`, `guard.onnx`, `check.npz`, `spec.yaml`). `clean_ws` 폴더 안에 풀면 `clean_ws/models/<모델 이름>/`이 된다.
+
+`build/`, `install/`, `log/`, `pydeps/`는 기계마다 다시 만드는 폴더라 넣지 않았다.
 
 ## 학습된 모델
 
@@ -112,6 +128,7 @@ reward = progress × v_progress − lateral × d_lat² − heading × |heading_e
 | `scripts/fit_map_expert_bc.py`, `prepare_expert_phase_b.py` | 전문가 시범으로 LiDAR 인코더와 Actor를 지도학습, 그 가중치로 온라인 실행 준비 |
 | `unity/RlpdBridge.cs` | Unity 쪽 브리지 (시뮬레이터 프로젝트의 `Assets/Scripts`에 넣는다) |
 | `docs/` | 발표 자료 (PowerPoint, PDF), 학습 및 추론 구조 그림 |
+| `clean_ws/` | 실차·시뮬레이션 ROS 2 주행 스택 |
 | `videos/` | 실제 주행과 시뮬레이션 주행 영상 (mp4, 미리보기 gif) |
 
 ## 준비물

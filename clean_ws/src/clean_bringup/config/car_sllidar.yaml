@@ -1,0 +1,13 @@
+# sllidar_node parameters (car): SLLIDAR T1 over UDP, values of the team's launch file
+#   sllidar_ros2/launch/sllidar_t1_launch.py (sha256 bd5d74264c83f51d66b917aa3e3571ea11e83125a83f8fc1668521cfa29f40ac)
+# The T1 is mounted backwards: raw angle 0 = vehicle rear (drive_core uses scan_yaw_deg 180, not TF).
+sllidar_node:
+  ros__parameters:
+    channel_type: udp
+    udp_ip: "192.168.11.2"
+    udp_port: 8089
+    frame_id: laser
+    inverted: false
+    angle_compensate: true
+    scan_mode: Sensitivity
+    scan_frequency: 30.0         # 30 Hz = 1800 RPM; one /scan subscriber only (drive_core)

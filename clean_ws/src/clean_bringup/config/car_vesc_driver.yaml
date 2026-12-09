@@ -1,0 +1,20 @@
+# vesc_driver_node parameters (car). Values copied unchanged from the team's driver configuration
+#   f1tenth_ws/src/f1tenth_system/vesc/vesc_driver/params/vesc_config.yaml
+#   (WSL copy sha256 063956dbfa623cd68c5e7a406fdfc226b7ea503912bfbf33d061b3cf19a14d8b)
+# NOT f1tenth_stack/config/vesc.yaml (generic F1TENTH values, not this car's calibration).
+# Check on the Jetson: diff this file against ~/f1tenth_ws/src/f1tenth_system/vesc/vesc_driver/params/vesc_config.yaml
+vesc_driver_node:
+  ros__parameters:
+    port: "/dev/ttyACM0"
+    brake_max: 200000.0
+    brake_min: -20000.0
+    current_max: 100.0
+    current_min: 0.0
+    duty_cycle_max: 0.09
+    duty_cycle_min: -0.09
+    position_max: 0.0
+    position_min: 0.0
+    servo_max: 0.95
+    servo_min: 0.00
+    speed_max: 23250.0
+    speed_min: -23250.0

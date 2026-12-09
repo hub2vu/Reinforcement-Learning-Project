@@ -1,0 +1,51 @@
+# The simulated sensors of clean_sim (sim_joystick, sim_lidar, sim_oak). They stand where the car's joystick, LiDAR
+# and camera drivers stand, and give their topics the layout, rate and delay measured in the car's recordings
+# (docs/SIM_REAL_CALIBRATION.md). Started by: ./run_clean.sh sim drivers unity_car_model:=true
+
+sim_joystick:
+  ros__parameters:
+    # The /joy timing recorded from the car's joy_node (46 Hz mean, bursts of 8 ms and pauses up to 100 ms).
+    # A bare name is a file of clean_sim/sim_joystick. '' = fixed publish_rate_hz.
+    publish_interval_file: bag_intervals_drive30s_193809.json
+    publish_interval_topic: /joy
+    publish_rate_hz: 20.0
+    input_timeout_sec: 0.15
+
+sim_lidar:
+  ros__parameters:
+    topic_name: scan
+    frame_id: laser
+    # The real LiDAR at scan_frequency 30 (the car's car_sllidar.yaml asks for 30 as well), measured in the
+    # recordings of 2026-08-26 .. 11-05: 2160 samples, 29.8-29.9 Hz, stamp -> arrival 33.7 ms.
+    samples: 2160
+    range_min: 0.05
+    range_max: 40.0
+    scan_yaw_deg: 180.0                  # raw angle 0 = the rear of the car
+    blind_sector_center_deg: 0.0
+    blind_sector_half_deg: 45.5          # the mount hides -45.9 .. +45.1 deg of the raw scan
+    # Unity's layout, used only when Unity does not send it (Socket.cs does; values = Unity's real_car.json lidar_*)
+    unity_min_angle_deg: -180.0
+    unity_max_angle_deg: 180.0
+    unity_resolution_deg: 0.1666667
+    default_intensity: 47.0
+    publish_rate_hz: 29.87
+    latency_sec: 0.0337
+    unity_capture_delay_sec: 0.015       # Unity measured -> the receiver got it (packing + socket)
+
+sim_oak:
+  ros__parameters:
+    image_topic: /oak/rgb/image_raw      # published as /oak/rgb/image_raw/compressed
+    image_width: 1280                    # what drive_core expects; Unity's picture is published as it is
+    image_height: 720
+    image_rate_hz: 30.0                  # the camera's own clock on the car
+    rgb_latency_sec: 0.0645              # recordings: a picture is 64.5 ms old when it arrives
+    unity_capture_delay_sec: 0.015
+    # The IMU of the OAK. Off: no node reads it yet. On the car the driver published it at 250 Hz; here one
+    # sample comes with every Unity message (about 30 a second).
+    publish_imu: false
+    imu_topic: /oak/imu/data
+    imu_latency_sec: 0.0106              # recordings: an IMU sample is 10.6 ms old when it arrives
+    gravity_mps2: 9.81
+    unity_includes_gravity: false        # Unity IMU.cs GravityCompensation is on
+    gyro_bias_radps: [0.0, 0.0, 0.0]     # the car's gyro-y read +0.0096 rad/s at rest
+    accel_bias_mps2: [0.0, 0.0, 0.0]     # the car at rest read (0.0, -9.9, +0.7)

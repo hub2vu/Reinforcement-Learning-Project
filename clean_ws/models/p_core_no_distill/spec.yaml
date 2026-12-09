@@ -1,0 +1,93 @@
+# p_core_no_distill: what drive_core needs to feed this model the way its training did.
+# Written by tools/model_export/export_model.py - export again instead of editing.
+name: p_core_no_distill
+family: legacy
+backbone: small CNN (train.py FPVEncoder)
+parameters: 440402
+decisions_per_second: 10
+picture:
+  width: 320
+  height: 180
+  mean:
+  - 0.0
+  - 0.0
+  - 0.0
+  std:
+  - 1.0
+  - 1.0
+  - 1.0
+  jpeg_quality: 90
+lidar:
+  bins: 360
+  max_range_m: 40.0
+  rule: nearest
+speed_scale_mps: 1.1
+steering_scale_rad: 0.4363323129985824
+memory: 128
+policy: policy.onnx
+guard:
+  file: guard.onnx
+  crop_top_ratio: 0.5
+  width: 160
+  height: 64
+  threshold: 0.7
+  stop_frames: 3
+trained_on:
+  scan_rays: 2160
+  scan_rate_hz: 30
+  picture_from: 1280x720 camera JPEG, averaged to 320x180, JPEG quality 90
+  validation:
+    epoch: 20.0
+    val_steering_mae_rad: 0.018227552555466663
+    val_speed_mae_mps: 0.026085405955878455
+exported:
+  at: '2026-11-30 16:58:41'
+  torch: 2.14.1+cu130
+  opset: 17
+  from_policy: /sim/DATA/train_sim/runs/vastai_20261130_continue3to20/study/runs/p_core_no_distill/policy_inference.pth
+  policy_pth_sha256: b8dcca717b95fc48dc2fecf659c3ed4e04b0df4be0a3731e0ac2cdcb8b252591
+  from_guard: /sim/DATA/train_sim/runs/vastai_20261129_1854/artifacts/traffic_light_cls.pth
+  guard_source_sha256: 08520ddbd723a529a49923c4487c74d1fc22016c2028c7a0034cb24991e25225
+# the comparison with the original code on recorded drives (step 4 of the export):
+comparison:
+  drives:
+    Data--FullLap_Empty/d000:
+      steering_rad: 1.170334463229672e-07
+      speed_mps: 1.3113021846145045e-07
+      stop_mismatches: 0
+      red_probability: 3.5762786865234375e-07
+      steps: 698
+      stops: 22
+    Data--TrafficSignal/d016:
+      steering_rad: 1.0402973010803507e-07
+      speed_mps: 1.3113021857247276e-07
+      stop_mismatches: 0
+      red_probability: 1.7881393432617188e-07
+      steps: 166
+      stops: 71
+    Data--TrafficSignal/d052:
+      steering_rad: 5.201486508177311e-08
+      speed_mps: 1.3113021846145045e-07
+      stop_mismatches: 0
+      red_probability: 2.086162567138672e-07
+      steps: 177
+      stops: 68
+    Data--TrafficSignal/d008:
+      steering_rad: 1.0402973010803507e-07
+      speed_mps: 1.3113021857247276e-07
+      stop_mismatches: 0
+      red_probability: 2.682209014892578e-07
+      steps: 175
+      stops: 69
+  largest_difference:
+    steering_rad: 1.170334463229672e-07
+    speed_mps: 1.3113021857247276e-07
+    red_probability: 3.5762786865234375e-07
+    stop_mismatches: 0
+    steps: 1216
+    stops: 230
+  check_npz:
+    from: Data--TrafficSignal/d016
+    first_sample: 0
+    steps: 48
+    guard_stops: 23

@@ -1,0 +1,118 @@
+# cam_regnety_jepa_real1204: what drive_core needs to feed this model the way its training did.
+# Written by tools/model_export/export_bcjepa.py - export again instead of editing.
+name: cam_regnety_jepa_real1204
+family: bc_jepa
+interface: action
+backbone: regnety_016 picture encoder, no LiDAR, GRU 128 (Model--BC-JEPA CameraDrivingPolicy)
+parameters: 10635048
+decisions_per_second: 10
+picture:
+  width: 320
+  height: 180
+lidar:
+  bins: 360
+  max_range_m: 15.0
+  rule: nearest
+  min_range_m: 0.05
+  no_return_deg:
+  - -60.0
+  - 60.0
+action:
+  steering_rad:
+  - -0.4363323129985824
+  - 0.4363323129985824
+  speed_mps:
+  - 0.0
+  - 1.1
+  previous_limit: 1.0
+memory: 128
+policy: policy.onnx
+guard:
+  file: guard.onnx
+  crop_top_ratio: 0.5
+  width: 160
+  height: 64
+  threshold: 0.7
+  stop_frames: 3
+  policy_waits: false
+trained_on:
+  uses_lidar: false
+  scan: one turn from -180 to 180 deg, raw 0 = the rear; nearest return per degree;
+    below 5 cm and within 60 deg of the rear (the real mount) = no return; the policy
+    keeps what is within 2.5 m and 0.7 m to the side, the 270 deg ahead
+  picture_from: 'simulator: 320x180 teaching samples; real drives: the 1280x720 camera
+    picture made 320x180 (bilinear), no JPEG at that size'
+  speed: measured speed in m/s (divided by 1.1 and clipped to 0..1 inside policy.onnx)
+  yaw_rate: rad/s, left turn positive, the body's own rate (divided by 3.5 inside
+    the policy)
+  red_light: the policy was taught to stop by itself; the guard only adds its own
+    stop
+  real_drives: five recorded sessions (10/30, 11/25 x2, 12/02, 12/03), 3,509 frames,
+    each also mirrored
+  checkpoint:
+    format: bc_gru_camera_yaw_policy_v1
+    stage: all_selected
+    epoch: 8
+    parent_epoch: 20
+    seq_len: 24
+    validation:
+      sim:
+        val/bc_steer_mae: 0.08196489810943604
+        val/bc_steer_mae_rad: 0.03576393357678336
+        val/bc_speed_mae_mps: 0.11026573830180698
+        val/frames: 1440
+exported:
+  at: '2026-12-04 10:53:44'
+  torch: 2.14.1+cu130
+  opset: 17
+  from_checkpoint: /sim/DATA/train_sim/Model--BC-JEPA/runs/seq24_flip_color_camera_only_selected_real/regnety/jepa_last.pt
+  checkpoint_sha256: 0bb7fd939b06534acf5874efaa9302bcc5700ef747cf6468c3eb69c5bc974faf
+  policy_onnx_sha256: 179f81bf8768c63f736e398d264909337b3e9ab166e2df17b33536498e88406e
+  guard_from: p_core_no_distill
+  guard_sha256: 73a52f839036ca3a421482d8eece0e3df394eeabbfda271ac8c03657abc31969
+# the comparison with the original code on recorded drives (step 3 of the export):
+comparison:
+  drives:
+    /sim/DATA/train_sim/Data--FullLap_Empty/d000:
+      steering_rad: 9.362675707225154e-07
+      speed_mps: 9.179115294521978e-07
+      steps: 300
+      stops: 22
+      steering_range_deg:
+      - -19.27
+      - 21.51
+      speed_range_mps:
+      - 0.385
+      - 1.011
+    /sim/DATA/train_sim/Data--TrafficSignal/d016:
+      steering_rad: 4.421263528620045e-07
+      speed_mps: 2.032518386818616e-06
+      steps: 166
+      stops: 71
+      steering_range_deg:
+      - -9.25
+      - 24.32
+      speed_range_mps:
+      - 0.362
+      - 0.998
+    /home/hub2vu/car_records/20261203_rlpd/drive_record_car_20261203_203643:
+      steering_rad: 1.586453383745079e-06
+      speed_mps: 4.589557648371212e-07
+      steps: 300
+      stops: 0
+      steering_range_deg:
+      - -20.69
+      - 12.79
+      speed_range_mps:
+      - 0.338
+      - 0.932
+  largest_difference:
+    steering_rad: 1.586453383745079e-06
+    speed_mps: 2.032518386818616e-06
+    steps: 766
+    stops: 93
+  check_npz:
+    from: /home/hub2vu/car_records/20261203_rlpd/drive_record_car_20261203_203643
+    first_sample: 120
+    steps: 48
+    guard_stops: 0

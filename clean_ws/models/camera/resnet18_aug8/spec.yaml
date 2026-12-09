@@ -1,0 +1,137 @@
+# cam_resnet18_jepa_aug8: what drive_core needs to feed this model the way its training did.
+# Written by tools/model_export/export_bcjepa.py - export again instead of editing.
+name: cam_resnet18_jepa_aug8
+family: bc_jepa
+interface: action
+backbone: resnet18.a1_in1k picture encoder, no LiDAR, GRU 128 (Model--BC-JEPA CameraDrivingPolicy)
+parameters: 11443986
+decisions_per_second: 10
+picture:
+  width: 320
+  height: 180
+lidar:
+  bins: 360
+  max_range_m: 15.0
+  rule: nearest
+  min_range_m: 0.05
+  no_return_deg:
+  - -60.0
+  - 60.0
+action:
+  steering_rad:
+  - -0.4363323129985824
+  - 0.4363323129985824
+  speed_mps:
+  - 0.0
+  - 1.1
+  previous_limit: 1.0
+memory: 128
+policy: policy.onnx
+guard:
+  file: guard.onnx
+  crop_top_ratio: 0.5
+  width: 160
+  height: 64
+  threshold: 0.7
+  stop_frames: 3
+  policy_waits: false
+trained_on:
+  uses_lidar: false
+  scan: one turn from -180 to 180 deg, raw 0 = the rear; nearest return per degree;
+    below 5 cm and within 60 deg of the rear (the real mount) = no return; the policy
+    keeps what is within 2.5 m and 0.7 m to the side, the 270 deg ahead
+  picture_from: 'simulator: 320x180 teaching samples; real drives: the 1280x720 camera
+    picture made 320x180 (bilinear), no JPEG at that size'
+  speed: measured speed in m/s (divided by 1.1 and clipped to 0..1 inside policy.onnx)
+  yaw_rate: rad/s, left turn positive, the body's own rate (divided by 3.5 inside
+    the policy)
+  red_light: the policy was taught to stop by itself; the guard only adds its own
+    stop
+  real_drives: five recorded sessions (10/30, 11/25 x2, 12/02, 12/03), 3,509 frames,
+    each also mirrored
+  checkpoint:
+    format: bc_gru_camera_yaw_policy_v1
+    stage: all_selected
+    epoch: 7
+    parent_epoch: 20
+    seq_len: 24
+    validation:
+      sim:
+        val/bc_steer_mae: 0.11399376061227587
+        val/bc_steer_mae_rad: 0.049739161235361026
+        val/bc_speed_mae_mps: 0.07880144086149005
+        val/frames: 1440
+  experiment:
+    format: selected_real_finetune_8views_v1
+    alias: resnet18
+    camera_only: true
+    epochs: 8
+    seed: 42
+    batch_size: 8
+    lr_scale: 0.1
+    refit_all: true
+    real_sha256: 9252084c830b76aae47e1c04086a1774f8f5d1b2d23ce01a15cb2a3c444dfcc3
+    sim_sha256: eab24b152e7db33ae4ff02bfb2c8a26aac33c10c2d28ae7a752c1bdc7a968c54
+    sim_windows: 64
+    parent_sha256: 2c50979c176799ef71c656116ba950eb692038a4c268bdc6520f877110147e27
+    parent_epoch: 20
+    parent_steps: 17980
+    mirror: four distinct RGB variants and their four physically reflected partners
+    photometric: clean base; patch, affine and enhanced_color are mutually exclusive
+      camera variants
+    views_per_window: 8
+exported:
+  at: '2026-12-04 13:10:36'
+  torch: 2.14.1+cu130
+  opset: 17
+  from_checkpoint: /sim/DATA/train_sim/Model--BC-JEPA/runs/seq24_flip_color_camera_only_selected_real_aug8/resnet18/jepa_last.pt
+  checkpoint_sha256: 6ac785f1fabf123809751dca87431c7063da4ec16314f3ae9ba2e6d411c2b8ad
+  policy_onnx_sha256: 290af20a7c882174035d996e1d7eaa861273ff6bf59a1444949021865ec72e7a
+  guard_from: p_core_no_distill
+  guard_sha256: 73a52f839036ca3a421482d8eece0e3df394eeabbfda271ac8c03657abc31969
+# the comparison with the original code on recorded drives (step 3 of the export):
+comparison:
+  drives:
+    /sim/DATA/train_sim/Data--FullLap_Empty/d000:
+      steering_rad: 3.380966228094806e-07
+      speed_mps: 1.2457370758278685e-06
+      steps: 300
+      stops: 22
+      steering_range_deg:
+      - -18.7
+      - 20.64
+      speed_range_mps:
+      - 0.089
+      - 0.94
+    /sim/DATA/train_sim/Data--TrafficSignal/d016:
+      steering_rad: 3.511003390521683e-07
+      speed_mps: 8.851289749478575e-07
+      steps: 166
+      stops: 71
+      steering_range_deg:
+      - -8.69
+      - 23.32
+      speed_range_mps:
+      - 0.106
+      - 0.944
+    /home/hub2vu/car_records/20261203_rlpd/drive_record_car_20261203_203643:
+      steering_rad: 4.811375016455788e-07
+      speed_mps: 5.245208740678464e-07
+      steps: 300
+      stops: 0
+      steering_range_deg:
+      - -19.32
+      - 11.73
+      speed_range_mps:
+      - 0.189
+      - 0.848
+  largest_difference:
+    steering_rad: 4.811375016455788e-07
+    speed_mps: 1.2457370758278685e-06
+    steps: 766
+    stops: 93
+  check_npz:
+    from: /home/hub2vu/car_records/20261203_rlpd/drive_record_car_20261203_203643
+    first_sample: 120
+    steps: 48
+    guard_stops: 0

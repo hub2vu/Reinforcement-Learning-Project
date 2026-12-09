@@ -1,0 +1,93 @@
+# resnet18__flip_color: what drive_core needs to feed this model the way its training did.
+# Written by tools/model_export/export_model.py - export again instead of editing.
+name: resnet18__flip_color
+family: high4090
+backbone: resnet18.a1_in1k
+parameters: 11574514
+decisions_per_second: 10
+picture:
+  width: 320
+  height: 180
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+  jpeg_quality: 90
+lidar:
+  bins: 360
+  max_range_m: 15.0
+  rule: every_nth
+speed_scale_mps: 1.1
+steering_scale_rad: 0.4363323129985824
+memory: 128
+policy: policy.onnx
+guard:
+  file: guard.onnx
+  crop_top_ratio: 0.5
+  width: 160
+  height: 64
+  threshold: 0.7
+  stop_frames: 3
+trained_on:
+  scan_rays: 2160
+  scan_rate_hz: 30
+  picture_from: 1280x720 camera JPEG, averaged to 320x180, JPEG quality 90
+  validation:
+    epoch: 20.0
+    val_steering_mae_rad: 0.027129731371701275
+    val_speed_mae_mps: 0.05289984818229712
+exported:
+  at: '2026-11-30 16:59:00'
+  torch: 2.14.1+cu130
+  opset: 17
+  from_policy: /sim/DATA/train_sim/runs/vastai_4090_continue3_20261130/resnet18__flip_color/policy_inference.pth
+  policy_pth_sha256: df16320252746322251f6c53af6bb77c7b0a177f69e5668774bd52dfa6db7582
+  from_guard: /sim/DATA/train_sim/runs/vastai_4090_continue3_20261130/closed_loop_onnx/guard/traffic_light.onnx
+  guard_source_sha256: d98e1717b24cba33926d8dcc88f1fed0e28df48f75a782f0f773675f7f210bda
+# the comparison with the original code on recorded drives (step 4 of the export):
+comparison:
+  drives:
+    Data--FullLap_Empty/d000:
+      steering_rad: 8.972564219389412e-07
+      speed_mps: 2.032518386818616e-06
+      stop_mismatches: 0
+      red_probability: 1.1920928955078125e-07
+      steps: 698
+      stops: 23
+    Data--TrafficSignal/d016:
+      steering_rad: 8.712489894258102e-07
+      speed_mps: 8.195638656616211e-07
+      stop_mismatches: 0
+      red_probability: 1.1920928955078125e-07
+      steps: 166
+      stops: 70
+    Data--TrafficSignal/d052:
+      steering_rad: 7.542155430872305e-07
+      speed_mps: 9.834766387939453e-07
+      stop_mismatches: 0
+      red_probability: 1.1920928955078125e-07
+      steps: 177
+      stops: 68
+    Data--TrafficSignal/d008:
+      steering_rad: 8.972564219389412e-07
+      speed_mps: 7.867813109907473e-07
+      stop_mismatches: 0
+      red_probability: 1.1920928955078125e-07
+      steps: 175
+      stops: 68
+  largest_difference:
+    steering_rad: 8.972564219389412e-07
+    speed_mps: 2.032518386818616e-06
+    red_probability: 1.1920928955078125e-07
+    stop_mismatches: 0
+    steps: 1216
+    stops: 229
+  check_npz:
+    from: Data--TrafficSignal/d016
+    first_sample: 0
+    steps: 48
+    guard_stops: 22
