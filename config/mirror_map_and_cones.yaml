@@ -1,0 +1,7 @@
+mirror:
+  map: 0.5
+  cones:
+    probability: 0.5
+    settings: D:/SIMULATION/AutoDRIVE/Assets/StreamingAssets/real_car.json
+    centerline: config/tracks/Scene--FullLap_TrafficSignal_20261203_ConeExMirrored.csv
+    cones_map: config/tracks/Scene--FullLap_TrafficSignal_20261203_ConeExMirrored.map.json

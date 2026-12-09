@@ -1,0 +1,6 @@
+spawns:
+  - name: zigzag_entry
+    route_s: 16.2
+    probability: 1.0
+    jitter_m: 0.2
+    pass_route_s: 22.0

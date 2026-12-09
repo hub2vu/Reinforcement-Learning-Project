@@ -1,0 +1,8 @@
+demo_focus:
+  source: Data--ConeZigzag_WideEntry
+  share: 0.25
+  bc_coef: 2.0
+  check_every: 1000
+  check_drives: 5
+  stop_when_passed: 5
+  stop_after_checks: 3

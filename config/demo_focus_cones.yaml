@@ -1,0 +1,16 @@
+demo_focus:
+  source: [Data--ConeZigzag_WideEntry, Data--ConeZigzagCurve_WideEntry]
+  share: 0.375
+  bc_coef: 2.0
+  check_every: 1000
+  check_drives: 5
+  stop_when_passed: 5
+  stop_after_checks: 3
+  cones_map: D:/SIMULATION/AutoDRIVE/Logs/sim_map.json
+  look_tests:
+    settings: D:/SIMULATION/AutoDRIVE/Assets/StreamingAssets/real_car.json
+    every: 2000
+    drives: 3
+    looks:
+      - {name: grey 130, road_color: "133 130 128", road_grey: -1, exposure_limit_min_ev: -10, exposure_limit_max_ev: 9}
+      - {name: grey 155, road_color: "158 155 153", road_grey: -1, exposure_limit_min_ev: -10, exposure_limit_max_ev: 9}

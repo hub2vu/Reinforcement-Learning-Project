@@ -1,0 +1,44 @@
+stage2_transition:
+  enabled: true
+  resume_ckpt_path: "checkpoints/zigzag_path_start.pt"
+  backup_before_relabel: true
+  relabel_offline_buffer: true
+  relabel_online_buffer: true
+  clear_online_buffer: false
+  reset_optimizers: false
+  critic_warmup_steps: 1000
+  reset_alpha_after_warmup: 0.04
+  additional_env_steps: 10000
+  eval_interval_steps: 2000
+  eval_episodes: 10
+
+reward:
+  progress: 2.5
+  alive: -0.1
+  lateral: 1.0
+  heading: 0.25
+  steering_change: 0.05
+  crash: 15.0
+
+stall_termination:
+  enabled: true
+  speed_threshold_mps: 0.08
+  max_consecutive_steps: 25
+  penalty: 5.0
+
+zone_speed:
+  targets:
+    cones: 0.45
+    cone corridor: 0.45
+    sharp turn: 0.50
+    tunnel: 0.60
+
+zone_path:
+  cones: {lateral: 25.0, heading: 1.0}
+
+zone_slow:
+  cones: {below: 0.30, weight: 5.0, stall_penalty: 15.0}
+  cone corridor: {below: 0.30, weight: 5.0, stall_penalty: 15.0}
+
+evaluation:
+  min_mean_speed: 0.55
